@@ -1,0 +1,14 @@
+{
+  "scope": "module_5",
+  "run_id": "agent-preflight",
+  "status": "failed",
+  "checked_at": "2026-12-05T17:58:40.736544+00:00",
+  "exit_code": 1,
+  "passed": 59,
+  "failed": 0,
+  "skipped": 30,
+  "module5_database_tests_collected": 8,
+  "module5_database_tests_passed": 0,
+  "module5_database_verified": false,
+  "source_sha256": "3afebe87475a44fd86257ad263d318df7e71f4096a5ea5094b3c622fb0e450f4"
+}

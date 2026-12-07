@@ -1,0 +1,4 @@
+body{background:#eef3f7;color:#153046;font-family:system-ui,sans-serif}.brand{font-weight:800;letter-spacing:.12em}.brand .badge{font-size:.65rem;letter-spacing:0}h1{font-weight:750;line-height:1.15}.card{border:1px solid #d9e3eb;border-radius:20px;box-shadow:0 12px 45px #1530460a}.status{padding:18px;background:#f1f6fa;border-radius:10px}
+.login-form{max-width:440px}.btn-primary{background:#174f77;border-color:#174f77}
+
+.registry-panel{border:1px solid #d9e3eb;padding:1.5rem;border-radius:12px;background:#fbfdff}.fingerprint{display:block;overflow-wrap:anywhere;background:#eef3f7;padding:.75rem;border-radius:8px}.registry td{max-width:260px}.registry caption{caption-side:bottom}.registry .form-label{font-size:.9rem}
