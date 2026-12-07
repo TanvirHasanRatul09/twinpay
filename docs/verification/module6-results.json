@@ -1,0 +1,15 @@
+{
+  "scope": "module_6",
+  "date": "2026-12-07",
+  "status": "partial_verification",
+  "backend_passed": 81,
+  "backend_skipped": 38,
+  "backend_failed": 0,
+  "postgresql_acceptance_verified": false,
+  "typescript": "passed",
+  "frontend_in_memory_bundle": "passed",
+  "migration_head": "0007_notifications",
+  "hosted_migration_applied": false,
+  "live_sms_sent": false,
+  "handset_receipt_verified": false
+}
