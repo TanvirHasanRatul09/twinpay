@@ -11,7 +11,7 @@ from app.auth import Actor, actor, mutation, database, require_role, require_ste
 from app.config import get_settings
 from app.security import cipher
 from app.models import (NotificationOutbox, NotificationRecipient, SmsAttempt, NotificationDeliveryEvent,
-    ChangeRequest, InstructionSuspension, Transaction, TransactionRevision, Attestation, Organization, PaymentInstruction, TrustedContact, InstructionAccessGrant, Relationship, now)
+    ChangeRequest, InstructionSuspension, Transaction, TransactionRevision, Attestation, Organization, PaymentInstruction, TrustedContact, InstructionAccessGrant, Relationship, AuditEvent, now)
 
 router=APIRouter(prefix='/api/v1')
 SMS_EVENTS={'INSTRUCTION_PROPOSED','INSTRUCTION_REJECTED','INSTRUCTION_ACTIVATED','INSTRUCTION_SUSPENDED','TRANSACTION_REVALIDATION_REQUIRED','SMS_INTEGRATION_TEST'}
@@ -56,7 +56,11 @@ def enqueue(db,event,organization_id,object_ref,event_key=None):
     if event not in SMS_EVENTS:status='PORTAL_ONLY'
     row=NotificationOutbox(event_key=event_key or event+':'+object_ref+':'+organization_id,event_type=event,organization_id=organization_id,
         object_ref=object_ref,status=status,transport_mode=settings.applink_mode,recipient_id=recipient.id if recipient else None,instruction_id=instruction_id,transaction_id=transaction_id)
-    db.add(row);return row
+    db.add(row)
+    if event in SMS_EVENTS and settings.applink_mode in {'mock','live'}:
+        db.flush()
+        db.add(AuditEvent(organization_id=organization_id, actor_id=None, event='SMS_QUEUED', object_ref=row.id))
+    return row
 
 def dispatch_allowed(db,row):
     org=db.get(Organization,row.organization_id)

@@ -2,7 +2,7 @@
 
 Verify the Change. Validate the Transaction.
 
-React/TypeScript + FastAPI + Supabase-hosted PostgreSQL. This checkout implements identity/session controls and payment instruction proposals, encrypted immutable versions, fingerprints, comparisons and Module 3 independent verification/approval/activation. Module 4 adds exact transaction revisions and dual-party confirmations. Module 5 adds fresh validation, synchronous revalidation markers and owner suspension. Actual AppLink delivery remains Module 6 and has not started. See docs/MODULE_1.md, docs/MODULE_2.md, docs/MODULE_3.md, docs/MODULE_4.md and docs/MODULE_5.md for setup and observed verification.
+React/TypeScript + FastAPI + Supabase-hosted PostgreSQL. Modules 1–5 implement identity, immutable payment instructions, independent review, exact-revision dual-party attestation, and fresh revalidation. Module 6 implements the AppLink gateway and safe mock mode; real SMS delivery is not yet verified. Module 7 consolidates essential security controls and adds a scoped, append-only audit view. See docs/MODULE_1.md through docs/MODULE_7.md for scope and observed verification.
 
 ## Windows quick start
 
@@ -36,7 +36,7 @@ Open http://localhost:5173 and API docs at http://127.0.0.1:8000/docs. API liven
 2. Disable the Data API for this database-only project. Application tables use the unexposed `twinpay` schema. Do not enable browser database access.
 3. Copy the exact direct or session-pooler connection parameters from Connect. Session mode supports IPv4 networks; use the direct connection when supported. Never use a publishable/anon API key as a database password.
 4. Fill `MIGRATION_DATABASE_URL` in private `backend/.env`. Use `postgresql+psycopg://` URLs, percent-encode password characters and configure the provider CA certificate with `DATABASE_SSLROOTCERT`. Remote connections enforce `verify-full` TLS; do not weaken verification to fix a certificate error.
-5. From `backend`, run `..\.venv\Scripts\python.exe -m alembic upgrade head`. This bootstraps only the private schema and migration version table. Migrations create identity/session tables and the Module 2 immutable instruction registry. Expected head: 0007_notifications (Module 6).
+5. From `backend`, run `..\.venv\Scripts\python.exe -m alembic upgrade head`. This bootstraps the private schema and applies the versioned module migrations. Expected head: 0008_security_audit (Module 7).
 6. Provision a separate non-owner runtime login privately with a unique password, `USAGE` on `twinpay`, and only the permissions each future module requires. Put its connection URL in `DATABASE_URL`, or use the runtime provisioning command in docs/MODULE_1.md. Generated private settings are stored in Git-ignored backend/.env.local and override backend/.env. Do not grant schema creation, migration-table writes or audit UPDATE/DELETE. Do not run the API with the migration-owner login. Grant no application access to `PUBLIC`, `anon` or `authenticated`.
 7. Verify `/api/v1/health/ready`. Keep credentials out of chat, screenshots, Git and frontend bundles. Runtime requires SELECT on `twinpay.alembic_version` for readiness. Audit permissions are applied when that table is introduced.
 
@@ -63,3 +63,5 @@ Supabase hosts the database only. Deploy the frontend, API and worker separately
 See `docs/FOUNDATION_STATUS.md` for verified results and outstanding external setup.
 
 Module 6 communication gateway setup and honest mock/live verification status: [docs/MODULE_6.md](docs/MODULE_6.md).
+
+Module 7 security controls and organization-scoped audit history: [docs/MODULE_7.md](docs/MODULE_7.md).

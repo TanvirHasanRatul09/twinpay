@@ -1,14 +1,14 @@
 {
   "scope": "module_5",
-  "run_id": "agent-preflight",
-  "status": "failed",
-  "checked_at": "2026-12-05T17:58:40.736544+00:00",
-  "exit_code": 1,
-  "passed": 59,
+  "run_id": "twinpay-verify-d7bb92a5dbef",
+  "status": "passed",
+  "checked_at": "2026-12-09T11:45:22.879398+00:00",
+  "exit_code": 0,
+  "passed": 120,
   "failed": 0,
-  "skipped": 30,
+  "skipped": 0,
   "module5_database_tests_collected": 8,
-  "module5_database_tests_passed": 0,
-  "module5_database_verified": false,
-  "source_sha256": "3afebe87475a44fd86257ad263d318df7e71f4096a5ea5094b3c622fb0e450f4"
+  "module5_database_tests_passed": 8,
+  "module5_database_verified": true,
+  "source_sha256": "0c0c8e01b52ccbb61814acffccfc47b2397aab1e241dfb7e6d3c3576470c7f0a"
 }

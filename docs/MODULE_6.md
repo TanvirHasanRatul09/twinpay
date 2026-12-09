@@ -1,6 +1,6 @@
 # Module 6: AppLink SMS communication gateway
 
-Implemented 7 December 2026. Module 7 has not started. Live provider integration and PostgreSQL acceptance are pending external setup; mock acceptance is never evidence of real delivery.
+Implemented 7 December 2026. Module 7 is described separately in `MODULE_7.md`. The full backend suite, including all eight Module 6 PostgreSQL acceptance cases, passed locally on 9 December 2026 before Module 7 changes. Hosted migration, browser walkthrough, and live provider acceptance remain pending; mock acceptance is never evidence of real delivery.
 
 ## Implemented
 
@@ -59,12 +59,14 @@ APPLINK_CALLBACK_CIDRS must contain verified provider peer networks, not all int
 
 ## Verification and remaining work
 
-Observed local backend result: 81 passed, 38 skipped (PostgreSQL-dependent), zero failures. Alembic recognizes 0007_notifications as the single head. This is not evidence that the migration has executed.
+The pre-Module 7 full local backend run passed 119 tests, 0 skipped, 0 failed against disposable PostgreSQL (run `twinpay-verify-bb671fcceb06`). At that time Alembic head was `0007_notifications` and the migration ran in the disposable test database. Module 7 adds `0008_security_audit`; see `MODULE_7.md` and the latest verification report. None of this proves a hosted migration.
 
 Local unit/contract tests cover request fields, address restrictions, provider error bodies, partial/ambiguous responses, connection versus read/write timeouts, single-part templates, callback peer/token guards and delivery precedence. TypeScript and in-memory frontend bundling pass.
 
 Eight PostgreSQL acceptance tests cover migrations, mock worker processing, competing claims, mode separation, interrupted attempts, revocation, retry exhaustion/history immutability, scoped APIs/MFA/rate limiting and receipt deduplication/correlation. These are skipped without an isolated TEST_DATABASE_URL; skipped cases are not verified. The existing scripts/verify-module5.ps1 runner executes the whole current suite, including these new cases, once Docker works. Its legacy name/report scope remains Module 5.
 
-Pending: run all PostgreSQL cases with no skips, apply the hosted migration, perform the browser workflow, provision the real API/egress/recipient, and capture actual SMS receipt. Module 6 source implementation is available; competition-ready live integration is not yet complete.
+On 9 December 2026, Docker Desktop's Linux engine and disposable PostgreSQL worked. The first database run exposed duplicate unique-constraint names in migrations 0003 and 0005; both were corrected, and model names aligned. All eight Module 6 PostgreSQL cases then passed. TypeScript checking and the production Vite build passed. An earlier whole-suite run reached 89 passes before a TOTP setup 401, and a separate Module 4/5 run reached 17 passes before a concurrent confirmation 403. Both cases passed individually and a subsequent full suite passed 119/119; the earlier transient failures' root cause remains unproven. Two migration lines had trailing whitespace removed after the full run, with no behavioral change.
+
+Pending: apply the hosted migration using private hosted database credentials, perform the mock browser workflow with provisioned demo accounts, provision the real API/egress/recipient, and capture actual SMS receipt. No hosted database URL or private demo account credentials were available in this workspace during this audit. Module 6 source implementation and its isolated database acceptance are verified locally; competition-ready live integration is not yet complete.
 
 Official contract references: https://dev.applink.com.bd/docs/sms, https://dev.applink.com.bd/docs/authentication, https://dev.applink.com.bd/docs/quickstart.

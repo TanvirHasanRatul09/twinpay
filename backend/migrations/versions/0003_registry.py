@@ -35,7 +35,7 @@ DDL = [
 	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
 	CONSTRAINT pk_instruction_versions PRIMARY KEY (id), 
 	CONSTRAINT uq_instruction_versions_instruction_id UNIQUE (instruction_id, number), 
-	CONSTRAINT uq_instruction_versions_instruction_id UNIQUE (instruction_id, id), 
+	CONSTRAINT uq_instruction_versions_instruction_id_id UNIQUE (instruction_id, id),
 	CONSTRAINT ck_instruction_versions_positive_number CHECK (number >= 1), 
 	CONSTRAINT ck_instruction_versions_valid_status CHECK (status IN ('PROPOSED','ACTIVE','SUPERSEDED','SUSPENDED','REJECTED')), 
 	CONSTRAINT fk_instruction_versions_instruction_id_payment_instructions FOREIGN KEY(instruction_id) REFERENCES twinpay.payment_instructions (id), 

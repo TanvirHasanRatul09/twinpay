@@ -87,6 +87,17 @@ def identity(current: Actor):
 def audit(db, current, event, ref):
     db.add(AuditEvent(organization_id=current.organization.id, actor_id=current.user.id, event=event, object_ref=ref))
 
+@router.get('/audit')
+def audit_history(current: Actor = Depends(actor), db: Session = Depends(database), limit: int = 50, offset: int = 0):
+    if limit < 1 or limit > 100 or offset < 0:
+        raise HTTPException(422, 'Invalid pagination')
+    require_role(current, {'reviewer'})
+    rows = db.execute(select(AuditEvent, User.email).outerjoin(User, User.id == AuditEvent.actor_id)
+        .where(AuditEvent.organization_id == current.organization.id)
+        .order_by(AuditEvent.created_at.desc(), AuditEvent.id.desc()).limit(limit).offset(offset)).all()
+    return [{'id': event.id, 'actor_email': email or 'SYSTEM', 'event': event.event,
+             'object_ref': event.object_ref, 'created_at': event.created_at} for event, email in rows]
+
 class Login(BaseModel):
     email: str = Field(min_length=3, max_length=160)
     password: str = Field(min_length=1, max_length=256)

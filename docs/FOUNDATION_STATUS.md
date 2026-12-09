@@ -61,3 +61,8 @@ Module 6 official API contract was researched and documented in docs/MODULE_6_PR
 ## Module 6 source implementation - 7 December 2026
 
 The user's latest instruction authorized starting Module 6 despite the unresolved earlier database gate. Implemented AppLink adapter, safe mock mode, durable worker, encrypted established recipient provisioning, mode snapshots, retry/ambiguous-outcome handling, optional guarded delivery receipts and scoped notification history UI. Migration head is now 0007_notifications. No private environment file was changed and no live SMS was sent. See MODULE_6.md for setup and remaining acceptance requirements. Earlier statements above describing Module 6 as unstarted are historical and superseded by this entry. Module 7 is unstarted. PostgreSQL tests and actual provider receipt remain unverified.
+
+
+## Module 7 security and audit update - 9 December 2026
+
+Module 7 implementation adds a reviewer-only, organization-scoped audit history API and UI; immutable audit records enforced by a PostgreSQL trigger; and SMS queue, worker, and delivery-result audit events. Migration head is 0008_security_audit. Existing separation-of-duties, tenant boundaries, evidence invalidation, transaction revision checks, MFA, and suspension controls are covered by the Module 7 review and acceptance tests. See MODULE_7.md for the control matrix, verification, and limitations. Earlier module entries above are historical snapshots, not current completion claims.

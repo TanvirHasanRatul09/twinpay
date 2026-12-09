@@ -43,7 +43,7 @@ DDL = [
 	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
 	CONSTRAINT pk_transaction_revisions PRIMARY KEY (id), 
 	CONSTRAINT uq_transaction_revisions_transaction_id UNIQUE (transaction_id, number), 
-	CONSTRAINT uq_transaction_revisions_transaction_id UNIQUE (transaction_id, id), 
+	CONSTRAINT uq_transaction_revisions_transaction_id_id UNIQUE (transaction_id, id),
 	CONSTRAINT ck_transaction_revisions_positive_revision_number CHECK (number >= 1), 
 	CONSTRAINT ck_transaction_revisions_positive_amount CHECK (amount > 0), 
 	CONSTRAINT ck_transaction_revisions_supported_currency CHECK (currency IN ('USD','EUR','GBP','BDT')), 

@@ -10,7 +10,7 @@ app.add_middleware(CORSMiddleware, allow_origins=get_settings().trusted_frontend
 
 @app.get('/api/v1/health/live')
 def live():
-    return {'status': 'ok', 'service': 'twinpay-api', 'stage': 'module_6'}
+    return {'status': 'ok', 'service': 'twinpay-api', 'stage': 'module_7'}
 
 @app.get('/api/v1/health/ready')
 def ready():
@@ -20,7 +20,7 @@ def ready():
         with get_engine().connect() as connection:
             connection.execute(text('SELECT 1'))
             revision = connection.execute(text('SELECT version_num FROM twinpay.alembic_version')).scalar_one()
-        if revision != '0007_notifications':
+        if revision != '0008_security_audit':
             return JSONResponse(status_code=503, content={'status':'not_ready','database':'migration_required'})
         return {'status': 'ready', 'database': 'connected', 'migration': revision}
     except Exception:

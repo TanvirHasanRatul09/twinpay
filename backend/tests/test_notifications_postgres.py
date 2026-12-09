@@ -4,7 +4,7 @@ from datetime import timedelta
 from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.models import NotificationOutbox,SmsAttempt,Organization,now
+from app.models import NotificationOutbox,SmsAttempt,Organization,AuditEvent,now
 from app.config import Settings
 from app.worker import process_once
 from app.sms_adapter import SmsResult
@@ -26,6 +26,7 @@ def test_mock_processing_records_one_attempt_and_never_promotes_to_live(isolated
     with Session(engine) as db:
         assert db.get(NotificationOutbox,row_id).status=='MOCK_ACCEPTED'
         assert db.scalar(select(SmsAttempt).where(SmsAttempt.notification_id==row_id)).status=='MOCK_ACCEPTED'
+        assert db.scalar(select(AuditEvent.id).where(AuditEvent.event=='SMS_SIMULATED',AuditEvent.object_ref==row_id))
     queue(engine,orgs[0],mode='disabled');s.applink_mode='live'
     assert not process_once(engine,s,adapter) and adapter.calls==1
 
@@ -89,6 +90,8 @@ def test_notification_api_is_scoped_and_test_is_role_mfa_protected(isolated,monk
     reviewer,rh=signed_client(secret,email='reviewer@demo')
     response=reviewer.post('/api/v1/notifications/test',headers=rh,json={})
     assert response.status_code==200 and response.json()['mode']=='mock'
+    with Session(engine) as db:
+        assert db.scalar(select(AuditEvent.id).where(AuditEvent.event=='SMS_QUEUED',AuditEvent.object_ref==response.json()['id']))
     assert reviewer.post('/api/v1/notifications/test',headers=rh,json={}).status_code==429
 
 def test_delivery_callback_deduplicates_correlates_and_does_not_regress(isolated,monkeypatch):
@@ -110,3 +113,4 @@ def test_delivery_callback_deduplicates_correlates_and_does_not_regress(isolated
     with Session(engine) as db:
         assert db.get(NotificationOutbox,row_id).status=='DELIVERED'
         assert len(db.scalars(select(NotificationDeliveryEvent).where(NotificationDeliveryEvent.notification_id==row_id)).all())==2
+        assert len(db.scalars(select(AuditEvent).where(AuditEvent.event=='SMS_DELIVERED',AuditEvent.object_ref==row_id)).all())==1

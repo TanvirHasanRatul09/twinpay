@@ -7,7 +7,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 from app.db import get_engine
 from app.config import get_settings
-from app.models import NotificationOutbox, NotificationRecipient, SmsAttempt, TrustedContact, now
+from app.models import NotificationOutbox, NotificationRecipient, SmsAttempt, TrustedContact, AuditEvent, now
 from app.notifications import dispatch_allowed, recipient_address, template, SMS_EVENTS
 from app.sms_adapter import get_adapter, SmsResult, SmsConfigurationError
 
@@ -58,6 +58,8 @@ def process_once(engine,settings,adapter=None):
         row.status=status;row.last_error_code=result.code
         if status=='RETRY_WAIT':row.next_attempt_at=now()+timedelta(seconds=min(300,15*2**(row.attempts-1)))
         attempt.status=status;attempt.result_code=result.code;attempt.provider_request_id=result.request_id;attempt.provider_message_id=result.message_id;attempt.finished_at=now()
+        event={'MOCK_ACCEPTED':'SMS_SIMULATED','API_ACCEPTED':'SMS_API_ACCEPTED','FAILED':'SMS_FAILED','UNKNOWN':'SMS_OUTCOME_UNKNOWN'}.get(status)
+        if event:db.add(AuditEvent(organization_id=row.organization_id,actor_id=None,event=event,object_ref=row.id))
         db.commit()
     return True
 

@@ -68,7 +68,7 @@ class AuditEvent(Base):
     __tablename__ = 'audit_events'
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     organization_id: Mapped[str] = mapped_column(ForeignKey('twinpay.organizations.id'))
-    actor_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    actor_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.users.id'), nullable=True)
     event: Mapped[str] = mapped_column(String(80))
     object_ref: Mapped[str] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -100,7 +100,7 @@ class InstructionVersion(Base):
     __tablename__ = 'instruction_versions'
     __table_args__ = (
         UniqueConstraint('instruction_id','number'),
-        UniqueConstraint('instruction_id','id'),
+        UniqueConstraint('instruction_id','id',name='uq_instruction_versions_instruction_id_id'),
         CheckConstraint('number >= 1',name='positive_number'),
         CheckConstraint("status IN ('PROPOSED','ACTIVE','SUPERSEDED','SUSPENDED','REJECTED')",name='valid_status'),
         ForeignKeyConstraint(['instruction_id','base_version_id'],['twinpay.instruction_versions.instruction_id','twinpay.instruction_versions.id'],name='fk_version_base',use_alter=True),
@@ -226,7 +226,7 @@ class Transaction(Base):
 class TransactionRevision(Base):
     __tablename__ = 'transaction_revisions'
     __table_args__=(
-        UniqueConstraint('transaction_id','number'),UniqueConstraint('transaction_id','id'),
+        UniqueConstraint('transaction_id','number'),UniqueConstraint('transaction_id','id',name='uq_transaction_revisions_transaction_id_id'),
         CheckConstraint('number >= 1',name='positive_revision_number'),
         CheckConstraint('amount > 0',name='positive_amount'),
         CheckConstraint("currency IN ('USD','EUR','GBP','BDT')",name='supported_currency'),

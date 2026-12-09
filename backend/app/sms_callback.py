@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.auth import database
 from app.config import get_settings
-from app.models import SmsAttempt, NotificationOutbox, NotificationDeliveryEvent
+from app.models import SmsAttempt, NotificationOutbox, NotificationDeliveryEvent, AuditEvent
 from app.notifications import address_hash
 from app.sms_adapter import normalize_address
 
@@ -53,5 +53,9 @@ def delivery(receipt: Receipt,request: Request,db: Session=Depends(database)):
     key=hashlib.sha256((attempt.id+'|'+receipt.timeStamp+'|'+receipt.deliveryStatus).encode()).hexdigest()
     if not db.scalar(select(NotificationDeliveryEvent.id).where(NotificationDeliveryEvent.event_key==key)):
         db.add(NotificationDeliveryEvent(notification_id=row.id,attempt_id=attempt.id,event_key=key,status=receipt.deliveryStatus,provider_timestamp=receipt.timeStamp))
+        old_status=row.status
         row.status=delivery_state(row.status,receipt.deliveryStatus)
+        if row.status!=old_status:
+            event='SMS_DELIVERED' if row.status=='DELIVERED' else 'SMS_DELIVERY_FAILED' if row.status in {'EXPIRED','DELETED','UNDELIVERABLE','REJECTED'} else None
+            if event:db.add(AuditEvent(organization_id=row.organization_id,actor_id=None,event=event,object_ref=row.id))
     db.commit();return {'status':'recorded'}
