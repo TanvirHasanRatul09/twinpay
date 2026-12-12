@@ -1,0 +1,19 @@
+{
+  "scope": "upgrade_7",
+  "verified_at_utc": "2026-12-12T12:51:21.765218+00:00",
+  "test_scope": "tests/test_integration_postgres.py",
+  "database": "isolated loopback PostgreSQL",
+  "postgres_version": "postgres (PostgreSQL) 17.7",
+  "passed": 5,
+  "failed": 5,
+  "errors": 0,
+  "skipped": 0,
+  "exit_code": 1,
+  "status": "not_passed",
+  "upgrade7_database_cases": 10,
+  "hosted_migrations_applied": false,
+  "real_messages_sent": false,
+  "backend_source_sha256": "fd83690d1f56a44a09c66076542814dcb251e6891809aaf2cc58162a1ec2e083",
+  "source_changed_during_run": false,
+  "database_cases": 10
+}

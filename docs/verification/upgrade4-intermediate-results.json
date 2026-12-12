@@ -1,0 +1,18 @@
+{
+  "scope": "upgrade_4",
+  "verified_at_utc": "2026-12-12T08:53:35.564896+00:00",
+  "test_scope": "full_backend_suite",
+  "database": "isolated loopback PostgreSQL",
+  "postgres_version": "postgres (PostgreSQL) 17.7",
+  "passed": 231,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "exit_code": 0,
+  "status": "passed",
+  "upgrade4_database_cases": 23,
+  "hosted_migrations_applied": false,
+  "real_messages_sent": false,
+  "database_cases": 124,
+  "note": "Earlier full run before collecting the final new-workflow rejection-delivery isolation case; superseded by the final run."
+}

@@ -14,7 +14,7 @@ from app.models import (NotificationOutbox, NotificationRecipient, SmsAttempt, N
     ChangeRequest, InstructionSuspension, Transaction, TransactionRevision, Attestation, Organization, PaymentInstruction, TrustedContact, InstructionAccessGrant, Relationship, AuditEvent, now)
 
 router=APIRouter(prefix='/api/v1')
-SMS_EVENTS={'INSTRUCTION_PROPOSED','INSTRUCTION_REJECTED','INSTRUCTION_ACTIVATED','INSTRUCTION_SUSPENDED','TRANSACTION_REVALIDATION_REQUIRED','SMS_INTEGRATION_TEST'}
+SMS_EVENTS={'COMPANY_CONFIRMATION_REQUESTED','INSTRUCTION_PROPOSED','INSTRUCTION_REJECTED','INSTRUCTION_ACTIVATED','INSTRUCTION_SUSPENDED','TRANSACTION_REVALIDATION_REQUIRED','SMS_INTEGRATION_TEST'}
 
 def address_hash(address):
     key=get_settings().encryption_key
@@ -32,6 +32,8 @@ def recipient_address(recipient):
 
 def template(event,reference):
     if event not in SMS_EVENTS:raise ValueError('Portal-only event')
+    if event=='COMPANY_CONFIRMATION_REQUESTED':
+        return f'TWINPAY: Company confirmation requested. Ref {reference}. Sign in to Confirm or Deny. SMS/replies: not verification.'
     labels={'INSTRUCTION_PROPOSED':'Payment instruction change requested','INSTRUCTION_REJECTED':'Payment instruction change rejected',
         'INSTRUCTION_ACTIVATED':'Payment instruction activated','INSTRUCTION_SUSPENDED':'Payment instruction suspended',
         'TRANSACTION_REVALIDATION_REQUIRED':'Transaction needs revalidation','SMS_INTEGRATION_TEST':'Integration test'}
@@ -39,6 +41,11 @@ def template(event,reference):
 
 def enqueue(db,event,organization_id,object_ref,event_key=None):
     settings=get_settings();instruction_id=None;transaction_id=None
+    confirmation=None
+    if event=='COMPANY_CONFIRMATION_REQUESTED':
+        from app.models import CompanyConfirmationRequest
+        confirmation=db.get(CompanyConfirmationRequest,object_ref)
+        instruction_id=confirmation.instruction_id if confirmation else None
     if event.startswith('INSTRUCTION_'):
         model=InstructionSuspension if event=='INSTRUCTION_SUSPENDED' else ChangeRequest
         obj=db.get(model,object_ref)
@@ -52,12 +59,14 @@ def enqueue(db,event,organization_id,object_ref,event_key=None):
         tx=db.get(Transaction,transaction_id) if transaction_id else None
         if tx:instruction_id=tx.instruction_id
     recipient=db.scalar(select(NotificationRecipient).where(NotificationRecipient.organization_id==organization_id,NotificationRecipient.active.is_(True)))
+    if event=='COMPANY_CONFIRMATION_REQUESTED':
+        recipient=db.scalar(select(NotificationRecipient).where(NotificationRecipient.organization_id==organization_id,NotificationRecipient.contact_id==confirmation.contact_id,NotificationRecipient.active.is_(True),NotificationRecipient.support_confirmed.is_(True))) if confirmation else None
     status='PENDING_INTEGRATION' if settings.applink_mode=='disabled' else 'QUEUED'
-    if event not in SMS_EVENTS:status='PORTAL_ONLY'
+    if event not in SMS_EVENTS or (event=='COMPANY_CONFIRMATION_REQUESTED' and not recipient):status='PORTAL_ONLY'
     row=NotificationOutbox(event_key=event_key or event+':'+object_ref+':'+organization_id,event_type=event,organization_id=organization_id,
         object_ref=object_ref,status=status,transport_mode=settings.applink_mode,recipient_id=recipient.id if recipient else None,instruction_id=instruction_id,transaction_id=transaction_id)
     db.add(row)
-    if event in SMS_EVENTS and settings.applink_mode in {'mock','live'}:
+    if status=='QUEUED' and event in SMS_EVENTS and settings.applink_mode in {'mock','live'}:
         db.flush()
         db.add(AuditEvent(organization_id=organization_id, actor_id=None, event='SMS_QUEUED', object_ref=row.id))
     return row
@@ -65,6 +74,12 @@ def enqueue(db,event,organization_id,object_ref,event_key=None):
 def dispatch_allowed(db,row):
     org=db.get(Organization,row.organization_id)
     if not org or not org.eligible:return False
+    if row.event_type=='COMPANY_CONFIRMATION_REQUESTED':
+        from app.confirmations import summary
+        from app.models import CompanyConfirmationRequest
+        request=db.get(CompanyConfirmationRequest,row.object_ref)
+        recipient=db.get(NotificationRecipient,row.recipient_id) if row.recipient_id else None
+        return bool(request and request.organization_id==row.organization_id and recipient and recipient.active and recipient.support_confirmed and recipient.organization_id==row.organization_id and recipient.contact_id==request.contact_id and summary(db,request)['status']=='PENDING')
     if row.event_type=='SMS_INTEGRATION_TEST':return True
     instruction=db.get(PaymentInstruction,row.instruction_id) if row.instruction_id else None
     if not instruction:return False

@@ -1,0 +1,15 @@
+{
+  "scope": "module_7",
+  "date": "2026-12-12",
+  "status": "partial_verification",
+  "passed": 82,
+  "failed": 0,
+  "skipped": 39,
+  "postgresql_verified_for_current_snapshot": false,
+  "typescript": "passed",
+  "frontend_in_memory_bundle": "passed",
+  "migration_head": "0008_security_audit",
+  "hosted_migration_applied_during_review": false,
+  "live_sms_sent_during_review": false,
+  "source_sha256": "ad100eae3fee0d6983c046d5da4170145c2708408ef78701829f9e39975a28b3"
+}

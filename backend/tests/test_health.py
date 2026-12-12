@@ -22,3 +22,12 @@ def test_database_error_does_not_expose_credentials(monkeypatch):
     response = client.get('/api/v1/health/ready')
     assert response.status_code == 503
     assert 'secret' not in response.text
+
+
+def test_private_api_security_headers_apply_to_success_and_denial():
+    for path in ['/api/v1/health/live','/api/v1/audit']:
+        response=client.get(path)
+        assert response.headers['Cache-Control']=='no-store'
+        assert response.headers['X-Content-Type-Options']=='nosniff'
+        assert response.headers['Referrer-Policy']=='no-referrer'
+        assert response.headers['X-Frame-Options']=='DENY'

@@ -17,7 +17,7 @@ def reviewers(isolated):
     engine,secret,(owner,buyer)=isolated
     with Session(engine) as db:
         for email,role,org in [('verifier@demo','verifier',owner),('approver@demo','approver',owner),('buyer-approver@demo','approver',buyer)]:
-            user=User(email=email,password_hash=password_hash('test password'),totp_encrypted=cipher().encrypt(secret.encode()).decode())
+            user=User(demo_compat=True,email=email,password_hash=password_hash('test password'),totp_encrypted=cipher().encrypt(secret.encode()).decode())
             db.add(user);db.flush();db.add(Membership(user_id=user.id,organization_id=org,role=role))
         db.commit()
     requester,rheaders=signed_client(secret)

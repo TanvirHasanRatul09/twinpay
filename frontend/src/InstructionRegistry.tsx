@@ -1,14 +1,14 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import ChangeReview from './ChangeReview';
 import InstructionSuspension from './InstructionSuspension';
-type Details={beneficiary_name:string;bank_name:string;account_number:string;swift_bic:string;country:string;currency:string};
+export type Details={beneficiary_name:string;bank_name:string;account_number:string;swift_bic:string;country:string;currency:string};
 type Version={id:string;number:number;status:string;fingerprint:string;created_at:string;proposal_status:string;details:Details;change_request_id:string;review?:Parameters<typeof ChangeReview>[0]['version']['review']};
 type Instruction={id:string;label:string;currency:string;owned:boolean;status:string;latest_version_number:number;current_version:{id:string;number:number;status:string}|null;versions?:Version[]};
 type Difference={field:string;before:string|null;after:string};
 type Api=(path:string,body?:object)=>Promise<any>;
 const empty:Details={beneficiary_name:'',bank_name:'',account_number:'',swift_bic:'',country:'BD',currency:'USD'};
 const labels:Record<keyof Details,string>={beneficiary_name:'Beneficiary name',bank_name:'Bank name',account_number:'Account number / IBAN',swift_bic:'SWIFT / BIC',country:'Country code',currency:'Currency'};
-function Fields({value,onChange,lockedCurrency=false}:{value:Details;onChange:(next:Details)=>void;lockedCurrency?:boolean}){
+export function Fields({value,onChange,lockedCurrency=false}:{value:Details;onChange:(next:Details)=>void;lockedCurrency?:boolean}){
  return <div className="row g-3">{(Object.keys(labels) as (keyof Details)[]).map(key=><div className="col-md-6" key={key}><label className="form-label d-block">{labels[key]}{key==='currency'?<select className="form-select mt-1" value={value[key]} disabled={lockedCurrency} onChange={e=>onChange({...value,[key]:e.target.value})}>{['USD','EUR','GBP','BDT'].map(c=><option key={c}>{c}</option>)}</select>:<input className="form-control mt-1" required maxLength={key==='account_number'?64:key==='swift_bic'?11:key==='country'?2:160} autoComplete="off" value={value[key]} onChange={e=>onChange({...value,[key]:e.target.value})}/>}</label></div>)}</div>;
 }
 const vlabel=(v:{number:number})=>'V'+String(v.number).padStart(2,'0');
@@ -39,5 +39,5 @@ export default function InstructionRegistry({api,role,organizationId}:{api:Api;r
  {changeOpen&&<form onSubmit={submitChange} className="mt-4 border-top pt-3"><h4 className="h5">New version proposal</h4><p className="small text-secondary">The existing version stays active. Changes require fresh independent verification and separate approval.</p><Fields value={change} onChange={setChange} lockedCurrency/><button className="btn btn-primary mt-3" disabled={busy}>Submit new version proposal</button></form>}
  {selected.owned&&<InstructionSuspension key={selected.id+":"+selected.current_version?.id+":"+selected.current_version?.status} api={api} instructionId={selected.id} currentVersion={selected.current_version} role={role} onChanged={async()=>{await refresh();await open(selected.id)}}/>}
  </article>}
- <p className="small text-secondary mt-3">Versions cannot be edited or deleted. Activation requires independent verification and a separate approver. Notification events are stored, but AppLink SMS delivery is not connected yet.</p></section>;
+ <p className="small text-secondary mt-3">Versions cannot be edited or deleted. Reviewed activation requires eligible company evidence and a separate approver. Durable alerts use the configured AppLink backend. Delivery is not confirmation or approval.</p></section>;
 }

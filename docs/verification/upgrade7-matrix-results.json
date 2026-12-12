@@ -1,0 +1,238 @@
+{
+  "status": "passed",
+  "coverage_claim": "Selected requirements and representative edge cases; not exhaustive.",
+  "requirements": [
+    {
+      "id": "ID-1",
+      "status": "passed",
+      "matched_cases": 2,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "ID-2",
+      "status": "passed",
+      "matched_cases": 1,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "ID-3",
+      "status": "passed",
+      "matched_cases": 6,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "ID-4",
+      "status": "passed",
+      "matched_cases": 4,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "AUTH-1",
+      "status": "passed",
+      "matched_cases": 3,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "AUTH-2",
+      "status": "passed",
+      "matched_cases": 6,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "AUTH-3",
+      "status": "passed",
+      "matched_cases": 9,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "ORG-1",
+      "status": "passed",
+      "matched_cases": 4,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "ORG-2",
+      "status": "passed",
+      "matched_cases": 8,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "ORG-3",
+      "status": "passed",
+      "matched_cases": 4,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "REP-1",
+      "status": "passed",
+      "matched_cases": 9,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "REPORT-1",
+      "status": "passed",
+      "matched_cases": 9,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "CONF-1",
+      "status": "passed",
+      "matched_cases": 14,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "CONF-2",
+      "status": "passed",
+      "matched_cases": 4,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "CONF-3",
+      "status": "passed",
+      "matched_cases": 3,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "FALLBACK-1",
+      "status": "passed",
+      "matched_cases": 8,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "FALLBACK-2",
+      "status": "passed",
+      "matched_cases": 3,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "APPROVAL-1",
+      "status": "passed",
+      "matched_cases": 17,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "ACT-1",
+      "status": "passed",
+      "matched_cases": 3,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "ACT-2",
+      "status": "passed",
+      "matched_cases": 4,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "TX-1",
+      "status": "passed",
+      "matched_cases": 3,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "SMS-1",
+      "status": "passed",
+      "matched_cases": 6,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "SMS-2",
+      "status": "passed",
+      "matched_cases": 4,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "SMS-3",
+      "status": "passed",
+      "matched_cases": 5,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "AUDIT-1",
+      "status": "passed",
+      "matched_cases": 4,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "PRIV-1",
+      "status": "passed",
+      "matched_cases": 5,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "MIG-1",
+      "status": "passed",
+      "matched_cases": 3,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "DEPLOY-1",
+      "status": "passed",
+      "matched_cases": 1,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    },
+    {
+      "id": "DEPLOY-2",
+      "status": "passed",
+      "matched_cases": 2,
+      "failed_or_error_cases": 0,
+      "skipped_cases": 0,
+      "missing_tests": []
+    }
+  ]
+}

@@ -14,7 +14,19 @@ class Settings(BaseSettings):
     encryption_key: SecretStr | None = None
     cookie_secure: bool = True
     session_hours: int = Field(default=8, ge=1, le=24)
+    company_confirmation_minutes: int = Field(default=60, ge=5, le=1440)
+    mfa_enrollment_minutes: int = Field(default=10, ge=5, le=15)
     step_up_seconds: int = Field(default=300, ge=30, le=300)
+
+    email_mode: Literal['disabled','development','smtp'] = 'disabled'
+    email_public_origin: str = 'http://localhost:5173'
+    email_token_minutes: int = Field(default=30, ge=5, le=120)
+    email_smtp_host: str = ''
+    email_smtp_port: int = Field(default=587, ge=1, le=65535)
+    email_smtp_username: str = ''
+    email_smtp_password: SecretStr | None = None
+    email_from: str = ''
+    demo_login_enabled: bool = True
 
     applink_mode: Literal['disabled','mock','live'] = 'disabled'
     applink_application_id: str | None = None
@@ -40,6 +52,12 @@ class Settings(BaseSettings):
     def secure_cookie_configuration(self):
         if not self.cookie_secure and self.frontend_origin not in ('http://localhost:5173', 'http://127.0.0.1:5173'):
             raise ValueError('Insecure cookies are restricted to loopback development')
+        from urllib.parse import urlsplit
+        origin = urlsplit(self.email_public_origin)
+        if (origin.scheme not in ('https', 'http') or not origin.hostname or origin.username or origin.password
+            or origin.path or origin.query or origin.fragment
+            or (origin.scheme == 'http' and origin.hostname not in ('localhost','127.0.0.1'))):
+            raise ValueError('EMAIL_PUBLIC_ORIGIN must be an HTTPS origin (loopback HTTP allowed)')
         return self
 
 @lru_cache

@@ -1,0 +1,31 @@
+{
+  "scope": "upgrade_4_frontend",
+  "verified_at_utc": "2026-12-12T09:01:26.026523+00:00",
+  "status": "passed",
+  "build": {
+    "command": "npm run build",
+    "typescript": "passed",
+    "modules": 41,
+    "environment": "outside Windows sandbox for dist cleanup"
+  },
+  "browser": {
+    "tool": "Playwright CLI / headless Chrome",
+    "api_responses": "mocked",
+    "react_mode": "development StrictMode",
+    "nomination_alone_not_designated": true,
+    "independent_platform_review": true,
+    "requester_recipient_controls_absent": true,
+    "buyer_report_not_registry_authorization": true,
+    "leading_zeros_preserved": true,
+    "buyer_initiation_and_owner_adoption_distinct": true,
+    "suspicious_markup_is_plain_text": true,
+    "image_elements": 0,
+    "suspicious_origin_requests": 0,
+    "approved_new_workflow_activation_button_absent": true,
+    "upgrade6_gate_visible": true,
+    "confirmation_not_queued_label": true
+  },
+  "frontend_source_sha256": "d6025e1446bed06c7ed1b4151259104868b71629000d45f3b0ad2c628eb4ed22",
+  "real_messages_sent": false,
+  "deployed": false
+}

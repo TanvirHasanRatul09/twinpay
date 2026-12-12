@@ -17,6 +17,7 @@ class Organization(Base):
     name: Mapped[str] = mapped_column(String(160))
     kind: Mapped[str] = mapped_column(String(20))
     eligible: Mapped[bool] = mapped_column(Boolean, default=True)
+    auth_revision: Mapped[int] = mapped_column(Integer, default=1)
     review_status: Mapped[str] = mapped_column(String(50), default='SIMULATED_ORGANIZATION_REVIEW')
 
 class User(Base):
@@ -25,6 +26,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(160), unique=True)
     password_hash: Mapped[str] = mapped_column(String(300))
     totp_encrypted: Mapped[str] = mapped_column(String(500))
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    demo_compat: Mapped[bool] = mapped_column(Boolean, default=False)
     last_totp_step: Mapped[int] = mapped_column(Integer, default=-1)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     auth_revision: Mapped[int] = mapped_column(Integer, default=1)
@@ -35,6 +38,7 @@ class Membership(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
     user_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
     organization_id: Mapped[str] = mapped_column(ForeignKey('twinpay.organizations.id'))
+    access_approved: Mapped[bool] = mapped_column(Boolean, default=False)
     role: Mapped[str] = mapped_column(String(30))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     auth_revision: Mapped[int] = mapped_column(Integer, default=1)
@@ -54,6 +58,8 @@ class TrustedContact(Base):
     organization_id: Mapped[str] = mapped_column(ForeignKey('twinpay.organizations.id'), unique=True)
     label: Mapped[str] = mapped_column(String(120))
     channel: Mapped[str] = mapped_column(String(40), default='SIMULATED_TRUSTED_CHANNEL')
+    active: Mapped[bool] = mapped_column(Boolean,default=True)
+    auth_revision: Mapped[int] = mapped_column(Integer,default=1)
     # No fabricated telephone number and no SMS claim in Module 1.
 
 class Relationship(Base):
@@ -108,6 +114,7 @@ class InstructionVersion(Base):
     )
     id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
     instruction_id: Mapped[str] = mapped_column(ForeignKey('twinpay.payment_instructions.id'))
+    workflow: Mapped[str] = mapped_column(String(40),default='LEGACY_DEMO')
     number: Mapped[int] = mapped_column(Integer)
     base_version_id: Mapped[str] = mapped_column(String(36),nullable=True)
     encrypted_payload: Mapped[str] = mapped_column(Text)
@@ -148,6 +155,7 @@ class InstructionAccessGrant(Base):
 
 
 class VerificationRecord(Base):
+    fallback_grant_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.callback_grants.id'),nullable=True)
     __tablename__ = 'verification_records'
     id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
     change_request_id: Mapped[str] = mapped_column(ForeignKey('twinpay.change_requests.id'))
@@ -162,6 +170,8 @@ class VerificationRecord(Base):
     __table_args__=(UniqueConstraint('change_request_id','id'),CheckConstraint("outcome IN ('PASS','FAIL')",name='valid_outcome'),CheckConstraint("method IN ('SIMULATED_INDEPENDENT_REVIEW','ESTABLISHED_CONTACT_CALLBACK')",name='valid_method'))
 
 class Approval(Base):
+    confirmation_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.company_confirmation_evidence.id'),nullable=True)
+    fallback_grant_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.callback_grants.id'),nullable=True)
     __tablename__ = 'approvals'
     id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
     change_request_id: Mapped[str] = mapped_column(ForeignKey('twinpay.change_requests.id'))
@@ -334,4 +344,216 @@ class NotificationDeliveryEvent(Base):
     event_key: Mapped[str] = mapped_column(String(64),unique=True)
     status: Mapped[str] = mapped_column(String(30))
     provider_timestamp: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+
+
+class EmailVerification(Base):
+    __tablename__ = 'email_verifications'
+    user_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'), primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    purpose: Mapped[str] = mapped_column(String(30), default='verify_email')
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    encrypted_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    delivery_status: Mapped[str] = mapped_column(String(30), default='queued')
+
+
+class MFAEnrollment(Base):
+    __tablename__ = 'mfa_enrollments'
+    user_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'), primary_key=True)
+    session_hash: Mapped[str] = mapped_column(ForeignKey('twinpay.sessions.token_hash', ondelete='CASCADE'), unique=True)
+    encrypted_secret: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PlatformAuthority(Base):
+    __tablename__ = 'platform_authorities'
+    user_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'),primary_key=True)
+    active: Mapped[bool] = mapped_column(Boolean,default=True)
+    auth_revision: Mapped[int] = mapped_column(Integer,default=1)
+
+
+class OrganizationApplication(Base):
+    __tablename__ = 'organization_applications'
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    user_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    kind: Mapped[str] = mapped_column(String(10))
+    organization_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.organizations.id'),nullable=True)
+    name: Mapped[str] = mapped_column(String(160))
+    organization_kind: Mapped[str] = mapped_column(String(20))
+    requested_role: Mapped[str] = mapped_column(String(30))
+    justification: Mapped[str] = mapped_column(String(500))
+    prior_organization_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.organizations.id'),nullable=True)
+    prior_membership_revision: Mapped[int] = mapped_column(Integer,default=0)
+    status: Mapped[str] = mapped_column(String(20),default='PENDING')
+    assigned_role: Mapped[str | None] = mapped_column(String(30),nullable=True)
+    decided_by: Mapped[str | None] = mapped_column(ForeignKey('twinpay.users.id'),nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(500),nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),nullable=True)
+
+
+class OrganizationInvitation(Base):
+    __tablename__ = 'organization_invitations'
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    organization_id: Mapped[str] = mapped_column(ForeignKey('twinpay.organizations.id'))
+    email: Mapped[str] = mapped_column(String(160))
+    token_hash: Mapped[str] = mapped_column(String(64),unique=True)
+    issuer_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    issuer_user_revision: Mapped[int] = mapped_column(Integer)
+    issuer_membership_revision: Mapped[int] = mapped_column(Integer)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),nullable=True)
+    revoked: Mapped[bool] = mapped_column(Boolean,default=False)
+
+
+class GovernanceEvent(Base):
+    __tablename__ = 'governance_events'
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    actor_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.users.id'),nullable=True)
+    subject_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.users.id'),nullable=True)
+    organization_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.organizations.id'),nullable=True)
+    details: Mapped[dict] = mapped_column(JSON,default=dict)
+    event: Mapped[str] = mapped_column(String(60))
+    object_ref: Mapped[str] = mapped_column(String(80))
+    reason: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+
+
+class RepresentativeRequest(Base):
+    __tablename__='representative_requests'
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    organization_id: Mapped[str] = mapped_column(ForeignKey('twinpay.organizations.id'))
+    candidate_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    membership_id: Mapped[str] = mapped_column(ForeignKey('twinpay.memberships.id'))
+    contact_id: Mapped[str] = mapped_column(ForeignKey('twinpay.trusted_contacts.id'))
+    user_revision: Mapped[int] = mapped_column(Integer)
+    membership_revision: Mapped[int] = mapped_column(Integer)
+    contact_revision: Mapped[int] = mapped_column(Integer)
+    organization_revision: Mapped[int] = mapped_column(Integer)
+    expected_revision: Mapped[int] = mapped_column(Integer)
+    requested_by: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    requester_user_revision: Mapped[int] = mapped_column(Integer)
+    requester_membership_revision: Mapped[int] = mapped_column(Integer)
+    justification: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(20),default='PENDING')
+    decided_by: Mapped[str | None] = mapped_column(ForeignKey('twinpay.users.id'),nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(500),nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),nullable=True)
+
+
+class RepresentativeState(Base):
+    __tablename__='representative_states'
+    organization_id: Mapped[str] = mapped_column(ForeignKey('twinpay.organizations.id'),primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer,default=0)
+    designation_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.representative_requests.id'),nullable=True)
+
+
+class BuyerReport(Base):
+    __tablename__='buyer_reports'
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    instruction_id: Mapped[str] = mapped_column(ForeignKey('twinpay.payment_instructions.id'))
+    owner_id: Mapped[str] = mapped_column(ForeignKey('twinpay.organizations.id'))
+    buyer_id: Mapped[str] = mapped_column(ForeignKey('twinpay.organizations.id'))
+    relationship_id: Mapped[str] = mapped_column(ForeignKey('twinpay.relationships.id'))
+    grant_id: Mapped[str] = mapped_column(ForeignKey('twinpay.instruction_access_grants.id'))
+    observed_version_id: Mapped[str] = mapped_column(ForeignKey('twinpay.instruction_versions.id'))
+    initiator_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    initiator_user_revision: Mapped[int] = mapped_column(Integer)
+    initiator_membership_revision: Mapped[int] = mapped_column(Integer)
+    initiator_role: Mapped[str] = mapped_column(String(30))
+    buyer_revision: Mapped[int] = mapped_column(Integer)
+    designation_id: Mapped[str] = mapped_column(ForeignKey('twinpay.representative_requests.id'))
+    representative_revision: Mapped[int] = mapped_column(Integer)
+    encrypted_payload: Mapped[str] = mapped_column(Text)
+    encrypted_note: Mapped[str] = mapped_column(Text)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    canonical_schema: Mapped[str] = mapped_column(String(50),default='twinpay.bank-details.v1')
+    status: Mapped[str] = mapped_column(String(20),default='REPORTED')
+    adopted_version_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.instruction_versions.id'),nullable=True)
+    adopted_by: Mapped[str | None] = mapped_column(ForeignKey('twinpay.users.id'),nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+    adopted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True),nullable=True)
+
+
+class WorkflowOrigin(Base):
+    __tablename__='workflow_origins'
+    version_id: Mapped[str] = mapped_column(ForeignKey('twinpay.instruction_versions.id'),primary_key=True)
+    organization_id: Mapped[str] = mapped_column(ForeignKey('twinpay.organizations.id'))
+    origin: Mapped[str] = mapped_column(String(20))
+    initiator_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    owner_authorized_by: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    designation_id: Mapped[str] = mapped_column(ForeignKey('twinpay.representative_requests.id'))
+    representative_revision: Mapped[int] = mapped_column(Integer)
+    report_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.buyer_reports.id'),nullable=True,unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+
+
+class CompanyConfirmationRequest(Base):
+    __tablename__='company_confirmation_requests'
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    reference: Mapped[str] = mapped_column(String(48),unique=True)
+    change_id: Mapped[str] = mapped_column(ForeignKey('twinpay.change_requests.id'),unique=True)
+    version_id: Mapped[str] = mapped_column(ForeignKey('twinpay.instruction_versions.id'),unique=True)
+    instruction_id: Mapped[str] = mapped_column(ForeignKey('twinpay.payment_instructions.id'))
+    organization_id: Mapped[str] = mapped_column(ForeignKey('twinpay.organizations.id'))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    base_version_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.instruction_versions.id'),nullable=True)
+    designation_id: Mapped[str] = mapped_column(ForeignKey('twinpay.representative_requests.id'))
+    representative_revision: Mapped[int] = mapped_column(Integer)
+    representative_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    user_revision: Mapped[int] = mapped_column(Integer)
+    membership_id: Mapped[str] = mapped_column(ForeignKey('twinpay.memberships.id'))
+    membership_revision: Mapped[int] = mapped_column(Integer)
+    organization_revision: Mapped[int] = mapped_column(Integer)
+    contact_id: Mapped[str] = mapped_column(ForeignKey('twinpay.trusted_contacts.id'))
+    contact_revision: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CompanyConfirmationEvidence(Base):
+    __tablename__='company_confirmation_evidence'
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    request_id: Mapped[str] = mapped_column(ForeignKey('twinpay.company_confirmation_requests.id'),unique=True)
+    change_id: Mapped[str] = mapped_column(ForeignKey('twinpay.change_requests.id'))
+    version_id: Mapped[str] = mapped_column(ForeignKey('twinpay.instruction_versions.id'),unique=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    base_version_id: Mapped[str | None] = mapped_column(ForeignKey('twinpay.instruction_versions.id'),nullable=True)
+    designation_id: Mapped[str] = mapped_column(ForeignKey('twinpay.representative_requests.id'))
+    representative_revision: Mapped[int] = mapped_column(Integer)
+    actor_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    user_revision: Mapped[int] = mapped_column(Integer)
+    membership_id: Mapped[str] = mapped_column(ForeignKey('twinpay.memberships.id'))
+    membership_revision: Mapped[int] = mapped_column(Integer)
+    organization_id: Mapped[str] = mapped_column(ForeignKey('twinpay.organizations.id'))
+    organization_revision: Mapped[int] = mapped_column(Integer)
+    contact_id: Mapped[str] = mapped_column(ForeignKey('twinpay.trusted_contacts.id'))
+    contact_revision: Mapped[int] = mapped_column(Integer)
+    decision: Mapped[str] = mapped_column(String(10))
+    step_up_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CallbackGrant(Base):
+    __tablename__='callback_grants'
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    request_id: Mapped[str] = mapped_column(ForeignKey('twinpay.company_confirmation_requests.id'),unique=True)
+    authorized_by: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    user_revision: Mapped[int] = mapped_column(Integer)
+    platform_revision: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+class InstructionActivation(Base):
+    __tablename__='instruction_activations'
+    id: Mapped[str] = mapped_column(String(36),primary_key=True,default=uid)
+    version_id: Mapped[str] = mapped_column(ForeignKey('twinpay.instruction_versions.id'),unique=True)
+    approval_id: Mapped[str] = mapped_column(ForeignKey('twinpay.approvals.id'),unique=True)
+    actor_id: Mapped[str] = mapped_column(ForeignKey('twinpay.users.id'))
+    step_up_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=now)

@@ -1,0 +1,25 @@
+{
+  "scope": "upgrade_1_frontend",
+  "verified_at_utc": "2026-12-12T07:15:32.065976+00:00",
+  "status": "passed",
+  "production_build": {
+    "command": "npm run build",
+    "passed_runs": 2,
+    "typescript": "passed",
+    "modules": 37,
+    "config_loader": "runner",
+    "environment": "outside sandbox; sandbox denied removal of generated dist/assets"
+  },
+  "browser": {
+    "tool": "Playwright CLI / headless Chrome",
+    "mode": "development React StrictMode",
+    "api_responses": "mocked",
+    "token_fragment_cleared": true,
+    "verification_posts_on_load": 0,
+    "verification_posts_after_click": 1,
+    "success_message_shown": true
+  },
+  "frontend_source_sha256": "c4b58c5b99be1b403b4ebe16caa6c33ddf53b2b90e3a28ee763bbb0632b6c2cc",
+  "real_messages_sent": false,
+  "deployed": false
+}

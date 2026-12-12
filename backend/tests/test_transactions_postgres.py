@@ -24,7 +24,7 @@ def context(isolated):
     with Session(engine) as db:
         outsider=Organization(name='Unrelated buyer',kind='buyer');db.add(outsider);db.flush()
         for email,org in [('exporter-op@demo',owner),('buyer-op@demo',buyer),('outsider-op@demo',outsider.id)]:
-            user=User(email=email,password_hash=password_hash('test password'),totp_encrypted=cipher().encrypt(secret.encode()).decode());db.add(user);db.flush()
+            user=User(demo_compat=True,email=email,password_hash=password_hash('test password'),totp_encrypted=cipher().encrypt(secret.encode()).decode());db.add(user);db.flush()
             db.add(Membership(user_id=user.id,organization_id=org,role='operator'))
         relationship=Relationship(exporter_id=owner,buyer_id=buyer);db.add(relationship);db.flush()
         db.add(InstructionAccessGrant(instruction_id=data['id'],grantee_id=buyer,relationship_id=relationship.id));db.commit()

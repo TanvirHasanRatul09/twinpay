@@ -39,13 +39,17 @@ def test_ambiguous_result_is_never_automatically_resent(isolated):
     engine,_,orgs=isolated;row_id=queue(engine,orgs[0]);s=Settings(_env_file=None,applink_mode='mock');adapter=Adapter(SmsResult('UNKNOWN','REQUEST_OUTCOME_UNCERTAIN'))
     assert process_once(engine,s,adapter)
     assert not process_once(engine,s,adapter) and adapter.calls==1
-    with Session(engine) as db:assert db.get(NotificationOutbox,row_id).status=='UNKNOWN'
+    with Session(engine) as db:
+        assert db.get(NotificationOutbox,row_id).status=='UNKNOWN'
+        assert db.scalar(select(AuditEvent.id).where(AuditEvent.object_ref==row_id,AuditEvent.event=='SMS_OUTCOME_UNKNOWN'))
 
 def test_revoked_organization_is_portal_only(isolated):
     engine,_,orgs=isolated;row_id=queue(engine,orgs[0]);s=Settings(_env_file=None,applink_mode='mock');adapter=Adapter(SmsResult('MOCK_ACCEPTED','SIMULATED_NO_SMS'))
     with Session(engine) as db:db.get(Organization,orgs[0]).eligible=False;db.commit()
     assert process_once(engine,s,adapter) and adapter.calls==0
-    with Session(engine) as db:assert db.get(NotificationOutbox,row_id).status=='PORTAL_ONLY'
+    with Session(engine) as db:
+        assert db.get(NotificationOutbox,row_id).status=='PORTAL_ONLY'
+        assert db.scalar(select(AuditEvent.id).where(AuditEvent.object_ref==row_id,AuditEvent.event=='SMS_PORTAL_ONLY'))
 
 def test_orphaned_send_becomes_unknown_without_retry(isolated):
     engine,_,orgs=isolated;row_id=queue(engine,orgs[0]);lease=str(uuid4())
@@ -57,6 +61,10 @@ def test_orphaned_send_becomes_unknown_without_retry(isolated):
     with Session(engine) as db:
         assert db.get(NotificationOutbox,row_id).status=='UNKNOWN'
         assert db.get(SmsAttempt,lease).status=='UNKNOWN'
+        assert db.scalar(select(AuditEvent.id).where(AuditEvent.object_ref==row_id,AuditEvent.event=='SMS_OUTCOME_UNKNOWN'))
+    assert not process_once(engine,s,adapter)
+    with Session(engine) as db:
+        assert len(db.scalars(select(AuditEvent.id).where(AuditEvent.object_ref==row_id,AuditEvent.event=='SMS_OUTCOME_UNKNOWN')).all())==1
 
 
 def test_retry_budget_exhausts_and_final_attempt_is_immutable(isolated):
@@ -72,6 +80,8 @@ def test_retry_budget_exhausts_and_final_attempt_is_immutable(isolated):
     assert not process_once(engine,s,adapter) and adapter.calls==2
     with Session(engine) as db:
         assert db.get(NotificationOutbox,row_id).status=='FAILED'
+        assert db.scalar(select(AuditEvent.id).where(AuditEvent.object_ref==row_id,AuditEvent.event=='SMS_FAILED'))
+        assert db.scalar(select(AuditEvent.id).where(AuditEvent.object_ref==row_id,AuditEvent.event=='SMS_RETRY_SCHEDULED'))
         assert len(db.scalars(select(SmsAttempt).where(SmsAttempt.notification_id==row_id)).all())==2
         with pytest.raises(DBAPIError):
             db.execute(text("UPDATE twinpay.sms_attempts SET status='DELIVERED' WHERE notification_id=:id"),{'id':row_id});db.commit()
