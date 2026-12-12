@@ -74,7 +74,7 @@ def test_scoped_sharing_never_exposes_proposals(isolated):
     client,headers=signed_client(secret)
     data=create(client,headers)
     with Session(engine) as db:
-        user=User(email='buyer@demo',password_hash=password_hash('test password'),totp_encrypted=cipher().encrypt(secret.encode()).decode())
+        user=User(demo_compat=True,email='buyer@demo',password_hash=password_hash('test password'),totp_encrypted=cipher().encrypt(secret.encode()).decode())
         db.add(user);db.flush();db.add(Membership(user_id=user.id,organization_id=buyer,role='operator'))
         relationship=Relationship(exporter_id=owner,buyer_id=buyer);db.add(relationship);db.flush()
         db.add(InstructionAccessGrant(instruction_id=data['id'],grantee_id=buyer,relationship_id=relationship.id));db.commit()

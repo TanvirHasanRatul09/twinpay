@@ -1,0 +1,22 @@
+{
+  "scope": "upgrade_7_frontend",
+  "verified_at_utc": "2026-12-12T13:03:05.958695+00:00",
+  "status": "passed",
+  "typescript": {
+    "command": "npm run typecheck",
+    "exit_code": 0,
+    "status": "passed"
+  },
+  "build": {
+    "command": "npm run build",
+    "exit_code": 0,
+    "status": "passed",
+    "modules": 43,
+    "environment": "outside Windows sandbox for generated dist cleanup"
+  },
+  "browser": "not_rerun_in_upgrade7; earlier mocked UI evidence remains historical",
+  "hosted_https_proxy_nginx": "not_checked",
+  "frontend_source_sha256": "87e8a05f7af47f07eed7831feb5e209806752370d3a960abc3d6eb1241682321",
+  "deployed": false,
+  "real_messages_sent": false
+}

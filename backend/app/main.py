@@ -20,7 +20,7 @@ def ready():
         with get_engine().connect() as connection:
             connection.execute(text('SELECT 1'))
             revision = connection.execute(text('SELECT version_num FROM twinpay.alembic_version')).scalar_one()
-        if revision != '0008_security_audit':
+        if revision != '0014_safe_activation':
             return JSONResponse(status_code=503, content={'status':'not_ready','database':'migration_required'})
         return {'status': 'ready', 'database': 'connected', 'migration': revision}
     except Exception:
@@ -31,6 +31,7 @@ def ready():
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from app.auth import router
+from app import email_identity, mfa
 app.include_router(router)
 
 @app.exception_handler(RequestValidationError)
@@ -51,6 +52,8 @@ async def private_api_responses(request, call_next):
     if request.url.path.startswith('/api/v1/'):
         response.headers['Cache-Control']='no-store'
         response.headers['X-Content-Type-Options']='nosniff'
+        response.headers['Referrer-Policy']='no-referrer'
+        response.headers['X-Frame-Options']='DENY'
     return response
 
 from app.reviews import router as review_router
@@ -67,3 +70,17 @@ app.include_router(notification_router)
 
 from app.sms_callback import router as callback_router
 app.include_router(callback_router)
+
+from app.governance import router as governance_router
+app.include_router(governance_router)
+
+from app.representatives import router as representatives_router
+from app.buyer_reports import router as buyer_reports_router
+app.include_router(representatives_router)
+app.include_router(buyer_reports_router)
+
+from app.confirmations import router as confirmations_router
+app.include_router(confirmations_router)
+
+from app.activation_policy import router as activation_policy_router
+app.include_router(activation_policy_router)

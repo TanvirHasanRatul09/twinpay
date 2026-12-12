@@ -1,0 +1,18 @@
+{
+  "scope": "upgrade_4",
+  "verified_at_utc": "2026-12-12T08:48:12.771990+00:00",
+  "test_scope": "tests/test_representative_reports_postgres.py",
+  "database": "isolated loopback PostgreSQL",
+  "postgres_version": "postgres (PostgreSQL) 17.7",
+  "passed": 18,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "exit_code": 0,
+  "status": "passed",
+  "upgrade4_database_cases": 18,
+  "hosted_migrations_applied": false,
+  "real_messages_sent": false,
+  "backend_source_sha256": "d426d6468ce169fed0ba255508defc9062a5ca40ba1ab34b4e3d30a169e76b4c",
+  "database_cases": 18
+}

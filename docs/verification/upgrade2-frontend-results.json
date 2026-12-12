@@ -1,0 +1,25 @@
+{
+  "scope": "upgrade_2_frontend",
+  "verified_at_utc": "2026-12-12T07:42:40.996004+00:00",
+  "status": "passed",
+  "build": {
+    "command": "npm run build",
+    "typescript": "passed",
+    "modules": 38,
+    "environment": "outside Windows sandbox for dist cleanup"
+  },
+  "browser": {
+    "tool": "Playwright CLI / headless Chrome",
+    "react_mode": "development StrictMode",
+    "api_responses": "mocked",
+    "password_setup": "passed",
+    "invalid_code_retry_retains_setup": "passed",
+    "confirmed_setup_key_absent": true,
+    "account_pending_after_step_up": true,
+    "step_up_active": true,
+    "replacement_unavailable": true
+  },
+  "frontend_source_sha256": "152395dc178cbaa04dd222302735cecef49e0df4c8ce9576d4e48b59dd123ce7",
+  "real_messages_sent": false,
+  "deployed": false
+}

@@ -3,8 +3,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select, or_, and_, exists
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from app.auth import Actor, actor, mutation, database, require_role, require_step_up, lock_actor, audit
-from app.models import PaymentInstruction, InstructionVersion, ChangeRequest, InstructionAccessGrant, Relationship, Organization, uid
+from app.auth import Actor, actor, mutation, database, require_role, require_step_up, lock_actor, audit, rate_limit
+from app.models import PaymentInstruction, InstructionVersion, ChangeRequest, InstructionAccessGrant, Relationship, Organization, WorkflowOrigin, uid
 from app.instruction_payload import BankDetails, encrypt_details, decrypt_details, field_diff, SCHEMA
 
 router=APIRouter(prefix='/api/v1')
@@ -54,7 +54,8 @@ def payload(version):
 def version_result(db,version,include_details=False,include_review=False):
     proposal=db.scalar(select(ChangeRequest).where(ChangeRequest.version_id==version.id))
     result={'id':version.id,'number':version.number,'status':version.status,'fingerprint':version.fingerprint,'base_version_id':version.base_version_id,'created_at':version.created_at,
-            'change_request_id':proposal.id if proposal else None,'proposal_status':proposal.status if proposal else None}
+            'change_request_id':proposal.id if proposal else None,'proposal_status':proposal.status if proposal else None,
+            'workflow':version.workflow,'activation_blocked_until_upgrade':None}
     if include_details: result['details']=payload(version).model_dump()
     if include_review and proposal:
         from app.reviews import review_summary
@@ -69,17 +70,29 @@ def summary(db,instruction,owner):
             'current_version':current,'latest_version_number':instruction.latest_version_number if owner else (active.number if active else None),
             'status':active.status if active else 'AWAITING_INITIAL_APPROVAL','created_at':instruction.created_at,'bank_ownership_verified':False}
 
-def append_version(db,current,instruction,details,number,base_id):
+def append_version(db,current,instruction,details,number,base_id,*,workflow_context=None):
+    if workflow_context is None and not current.user.demo_compat:
+        from app.representatives import owner_workflow
+        workflow_context=owner_workflow(db,current)
     version_id=uid()
     version=InstructionVersion(id=version_id,instruction_id=instruction.id,number=number,base_version_id=base_id,
+        workflow='REVIEWED_REPRESENTATIVE' if workflow_context else 'LEGACY_DEMO',
         encrypted_payload=encrypt_details(details,instruction.id,version_id),fingerprint=details.fingerprint(),canonical_schema=SCHEMA,status='PROPOSED',
         proposed_by=current.user.id,membership_revision=current.membership.auth_revision,user_revision=current.user.auth_revision)
     db.add(version);db.flush()
     from app.reviews import contact_snapshot,queue_event
-    proposal=ChangeRequest(instruction_id=instruction.id,version_id=version.id,status='PROPOSED',trusted_contact_snapshot=contact_snapshot(db,instruction.owner_id))
+    proposal=ChangeRequest(instruction_id=instruction.id,version_id=version.id,status='PROPOSED',trusted_contact_snapshot=workflow_context['snapshot'] if workflow_context else contact_snapshot(db,instruction.owner_id))
     db.add(proposal);db.flush()
+    if workflow_context:
+        db.add(WorkflowOrigin(version_id=version.id,organization_id=instruction.owner_id,origin=workflow_context['origin'],
+            initiator_id=workflow_context['initiator_id'],owner_authorized_by=current.user.id,designation_id=workflow_context['designation_id'],
+            representative_revision=workflow_context['representative_revision'],report_id=workflow_context['report_id']))
+        db.flush()
+    if workflow_context:
+        from app.confirmations import create_request
+        create_request(db,instruction,version,proposal)
     audit(db,current,'INSTRUCTION_PROPOSED',version.id)
-    queue_event(db,'INSTRUCTION_PROPOSED',instruction.owner_id,proposal.id)
+    if not workflow_context: queue_event(db,'INSTRUCTION_PROPOSED',instruction.owner_id,proposal.id)
     return version
 
 @router.get('/instructions')
@@ -90,6 +103,7 @@ def list_instructions(current: Actor=Depends(actor),db: Session=Depends(database
 @router.post('/instructions',status_code=201)
 def create_instruction(body: InitialProposal,current: Actor=Depends(mutation),db: Session=Depends(database)):
     require_role(current,{'requester'})
+    if not current.user.demo_compat: rate_limit(db,'reviewed-workflow:'+current.user.id,20)
     current=lock_actor(db,current)
     require_role(current,{'requester'});require_step_up(current)
     if db.scalar(select(PaymentInstruction.id).where(PaymentInstruction.owner_id==current.organization.id,PaymentInstruction.currency==body.details.currency)):
@@ -134,9 +148,9 @@ def compare(instruction_id: str,to_version_id: str,from_version_id: str | None=N
     before=find(base_id) if base_id else None
     return {'from_version_id':before.id if before else None,'to_version_id':after.id,'changes':field_diff(payload(before) if before else None,payload(after))}
 
-@router.post('/instructions/{instruction_id}/changes',status_code=201)
-def propose_change(instruction_id: str,body: NewProposal,current: Actor=Depends(mutation),db: Session=Depends(database)):
+def propose_change_impl(instruction_id,body,current,db,*,reviewed=False):
     require_role(current,{'requester'})
+    if reviewed or not current.user.demo_compat: rate_limit(db,'reviewed-workflow:'+current.user.id,20)
     current=lock_actor(db,current)
     require_role(current,{'requester'});require_step_up(current)
     instruction=accessible(db,current,instruction_id,owner_only=True,lock=True)
@@ -151,13 +165,24 @@ def propose_change(instruction_id: str,body: NewProposal,current: Actor=Depends(
     if active and body.details.fingerprint()==active.fingerprint: raise HTTPException(409,'Proposed details match the active instruction')
     instruction.latest_version_number+=1
     try:
-        version=append_version(db,current,instruction,body.details,instruction.latest_version_number,active.id if active else None)
+        from app.representatives import owner_workflow
+        workflow=owner_workflow(db,current) if reviewed else None
+        version=append_version(db,current,instruction,body.details,instruction.latest_version_number,active.id if active else None,workflow_context=workflow)
         result=version_result(db,version,True)
         db.commit()
         return result
     except IntegrityError:
         db.rollback()
         raise HTTPException(409,'Instruction proposal conflicts with another request; refresh before retrying')
+
+
+@router.post('/instructions/{instruction_id}/changes',status_code=201)
+def propose_change(instruction_id:str,body:NewProposal,current:Actor=Depends(mutation),db:Session=Depends(database)):
+    return propose_change_impl(instruction_id,body,current,db)
+
+@router.post('/instructions/{instruction_id}/reviewed-changes',status_code=201)
+def propose_reviewed_change(instruction_id:str,body:NewProposal,current:Actor=Depends(mutation),db:Session=Depends(database)):
+    return propose_change_impl(instruction_id,body,current,db,reviewed=True)
 
 @router.get('/changes/{change_id}')
 def get_change(change_id: str,current: Actor=Depends(actor),db: Session=Depends(database)):

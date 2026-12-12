@@ -1,0 +1,30 @@
+{
+  "scope": "upgrade_6_frontend",
+  "verified_at_utc": "2026-12-12T12:27:51.045138+00:00",
+  "status": "passed",
+  "build": {
+    "command": "npm run build",
+    "typescript": "passed",
+    "modules": 43,
+    "environment": "outside Windows sandbox for dist cleanup"
+  },
+  "browser": {
+    "tool": "Playwright CLI / headless Chrome",
+    "api_responses": "mocked",
+    "react_mode": "development StrictMode",
+    "pending_and_expired_cannot_approve": true,
+    "requester_cannot_authorize_fallback": true,
+    "exact_confirmation_reference_and_csrf": true,
+    "approval_does_not_activate": true,
+    "activation_references_exact_approval": true,
+    "failed_activation_keeps_current_version": true,
+    "explicit_retry_commits_new_version": true,
+    "platform_only_callback_controls": true,
+    "callback_authorization_does_not_approve_or_activate": true,
+    "expected_error_response": "synthetic HTTP 503 during activation commit-failure assertion",
+    "real_backend_used": false
+  },
+  "frontend_source_sha256": "5ba016a89b1517028d64c59372eef3879a6d7885d78f53872fa094897d8396ae",
+  "real_messages_sent": false,
+  "deployed": false
+}

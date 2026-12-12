@@ -1,0 +1,19 @@
+{
+  "scope": "upgrade_6",
+  "verified_at_utc": "2026-12-12T12:18:32.070150+00:00",
+  "test_scope": "tests/test_safe_activation_postgres.py",
+  "database": "isolated loopback PostgreSQL",
+  "postgres_version": "postgres (PostgreSQL) 17.7",
+  "passed": 18,
+  "failed": 2,
+  "errors": 0,
+  "skipped": 0,
+  "exit_code": 1,
+  "status": "not_passed",
+  "upgrade6_database_cases": 20,
+  "hosted_migrations_applied": false,
+  "real_messages_sent": false,
+  "backend_source_sha256": "871d55ab12fd088106e6b3072da1e0d8ba35635ea63d1d39da49a222df8df449",
+  "source_changed_during_run": false,
+  "database_cases": 20
+}

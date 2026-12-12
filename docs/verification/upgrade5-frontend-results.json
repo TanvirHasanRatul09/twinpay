@@ -1,0 +1,31 @@
+{
+  "scope": "upgrade_5_frontend",
+  "verified_at_utc": "2026-12-12T09:21:49.125788+00:00",
+  "status": "passed",
+  "build": {
+    "command": "npm run build",
+    "typescript": "passed",
+    "modules": 42,
+    "environment": "outside Windows sandbox for dist cleanup"
+  },
+  "browser": {
+    "tool": "Playwright CLI / headless Chrome",
+    "api_responses": "mocked",
+    "react_mode": "development StrictMode",
+    "get_is_read_only": true,
+    "current_and_proposed_fields": true,
+    "leading_zeros_preserved": true,
+    "requesting_party_and_owner_authorizer_shown": true,
+    "csrf_and_exact_binding_payload": true,
+    "failed_commit_no_success": true,
+    "success_after_response": true,
+    "replay_buttons_disabled": true,
+    "activation_button_absent": true,
+    "expected_error_response": "synthetic HTTP 503 during commit-failure assertion",
+    "decision_posts": 2,
+    "real_backend_used": false
+  },
+  "frontend_source_sha256": "b1fdf223855ca7a3456ea9eaff3d52a77cbe4f9fd1a22be13494a8dd72a4fcd0",
+  "real_messages_sent": false,
+  "deployed": false
+}

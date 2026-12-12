@@ -1,0 +1,15 @@
+{
+  "scope": "upgrade_1",
+  "verified_at_utc": "2026-12-12T07:07:50.479831+00:00",
+  "database": "isolated loopback PostgreSQL",
+  "postgres_version": "postgres (PostgreSQL) 17.7",
+  "passed": 124,
+  "failed": 7,
+  "errors": 18,
+  "skipped": 0,
+  "exit_code": 1,
+  "status": "not_passed",
+  "upgrade1_database_cases": 12,
+  "hosted_migrations_applied": false,
+  "real_messages_sent": false
+}

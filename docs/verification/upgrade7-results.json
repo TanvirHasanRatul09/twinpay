@@ -1,0 +1,22 @@
+{
+  "scope": "upgrade_7",
+  "verified_at_utc": "2026-12-12T13:04:57.234333+00:00",
+  "test_scope": "full_backend_suite",
+  "database": "isolated loopback PostgreSQL",
+  "postgres_version": "postgres (PostgreSQL) 17.7",
+  "passed": 315,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "exit_code": 0,
+  "status": "passed",
+  "upgrade7_database_cases": 11,
+  "hosted_migrations_applied": false,
+  "real_messages_sent": false,
+  "requirement_rows": 29,
+  "requirement_rows_passed": 29,
+  "requirement_matrix_sha256": "0b6276d8e18e7d87e9102af9c04c47212bce2168f6299c4b36f3eaf9d0c6ec78",
+  "backend_source_sha256": "4dfcaf0d8958c411cd696feaccfe99ac74d1a16ab7e5a9f26f577ec6a24ebf9b",
+  "source_changed_during_run": false,
+  "database_cases": 203
+}

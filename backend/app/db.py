@@ -25,7 +25,7 @@ def build_engine(raw_url: str):
         cert = get_settings().database_sslrootcert
         if cert:
             options['sslrootcert'] = cert
-    return create_engine(url, pool_size=2, max_overflow=1, pool_pre_ping=True, connect_args=options)
+    return create_engine(url, hide_parameters=True, pool_size=2, max_overflow=1, pool_pre_ping=True, connect_args=options)
 
 @lru_cache
 def get_engine():

@@ -22,6 +22,7 @@ def process_once(engine,settings,adapter=None):
             attempt=db.get(SmsAttempt,old.lease_id)
             old.status='UNKNOWN';old.last_error_code='WORKER_INTERRUPTED_OUTCOME_UNCERTAIN'
             if attempt and attempt.status=='STARTED':attempt.status='UNKNOWN';attempt.result_code=old.last_error_code;attempt.finished_at=now()
+            db.add(AuditEvent(organization_id=old.organization_id,actor_id=None,event='SMS_OUTCOME_UNKNOWN',object_ref=old.id))
         db.commit()
         row=db.scalar(select(NotificationOutbox).where(NotificationOutbox.transport_mode==settings.applink_mode,
             NotificationOutbox.status.in_(['QUEUED','RETRY_WAIT']),NotificationOutbox.next_attempt_at<=now())
@@ -32,15 +33,19 @@ def process_once(engine,settings,adapter=None):
         if row.event_type not in SMS_EVENTS or not dispatch_allowed(db,row):reason='ACCESS_OR_EVENT_NOT_ELIGIBLE'
         if settings.applink_mode=='live':
             contact=db.get(TrustedContact,recipient.contact_id) if recipient else None
-            if not recipient or not recipient.active or not recipient.support_confirmed or recipient.organization_id!=row.organization_id or not contact or contact.organization_id!=row.organization_id:
+            if not recipient or not recipient.active or not recipient.support_confirmed or recipient.organization_id!=row.organization_id or not contact or not contact.active or contact.organization_id!=row.organization_id:
                 reason='ESTABLISHED_RECIPIENT_REQUIRED'
             elif not reason:
                 try:address=recipient_address(recipient)
                 except Exception:reason='RECIPIENT_INTEGRITY_FAILED'
         if reason:
-            row.status='PORTAL_ONLY';row.last_error_code=reason;db.commit();return True
+            row.status='PORTAL_ONLY';row.last_error_code=reason
+            db.add(AuditEvent(organization_id=row.organization_id,actor_id=None,event='SMS_PORTAL_ONLY',object_ref=row.id))
+            db.commit();return True
         if row.attempts>=settings.applink_max_attempts:
-            row.status='FAILED';row.last_error_code='ATTEMPT_LIMIT';db.commit();return True
+            row.status='FAILED';row.last_error_code='ATTEMPT_LIMIT'
+            db.add(AuditEvent(organization_id=row.organization_id,actor_id=None,event='SMS_FAILED',object_ref=row.id))
+            db.commit();return True
         message=template(row.event_type,row.object_ref)
         lease=str(uuid4());row.attempts+=1;row.lease_id=lease;row.claimed_at=now();row.status='PROCESSING'
         attempt=SmsAttempt(id=lease,notification_id=row.id,number=row.attempts,mode=settings.applink_mode,
@@ -58,7 +63,8 @@ def process_once(engine,settings,adapter=None):
         row.status=status;row.last_error_code=result.code
         if status=='RETRY_WAIT':row.next_attempt_at=now()+timedelta(seconds=min(300,15*2**(row.attempts-1)))
         attempt.status=status;attempt.result_code=result.code;attempt.provider_request_id=result.request_id;attempt.provider_message_id=result.message_id;attempt.finished_at=now()
-        event={'MOCK_ACCEPTED':'SMS_SIMULATED','API_ACCEPTED':'SMS_API_ACCEPTED','FAILED':'SMS_FAILED','UNKNOWN':'SMS_OUTCOME_UNKNOWN'}.get(status)
+        event={'MOCK_ACCEPTED':'SMS_SIMULATED','API_ACCEPTED':'SMS_API_ACCEPTED','FAILED':'SMS_FAILED','UNKNOWN':'SMS_OUTCOME_UNKNOWN',
+            'RETRY_WAIT':'SMS_RETRY_SCHEDULED','PORTAL_ONLY':'SMS_PORTAL_ONLY'}.get(status)
         if event:db.add(AuditEvent(organization_id=row.organization_id,actor_id=None,event=event,object_ref=row.id))
         db.commit()
     return True

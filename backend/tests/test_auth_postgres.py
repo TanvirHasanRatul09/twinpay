@@ -78,7 +78,15 @@ def test_reviewer_audit_history_is_scoped_and_append_only(isolated):
     assert response.json() and all(row['event']!='OTHER_ORG_EVENT' for row in response.json())
     assert all(set(row)=={'id','actor_email','event','object_ref','created_at'} for row in response.json())
     assert len(reviewer.get('/api/v1/audit?limit=1').json())==1
-    assert reviewer.get('/api/v1/audit?limit=101').status_code==422
+    for query in ['limit=101','limit=0','offset=-1','offset=10001']:
+        assert reviewer.get('/api/v1/audit?'+query).status_code==422
+    ordered=reviewer.get('/api/v1/audit?limit=2').json()
+    assert reviewer.get('/api/v1/audit?limit=1&offset=1').json()==ordered[1:2]
+    with Session(engine) as db:
+        db.add(AuditEvent(organization_id=own,actor_id=None,event='SMS_SIMULATED',object_ref='mock-reference'));db.commit()
+    system=reviewer.get('/api/v1/audit').json()[0]
+    assert system['actor_email']=='SYSTEM' and system['event']=='SMS_SIMULATED'
+    assert set(system)=={'id','actor_email','event','object_ref','created_at'}
     with Session(engine) as db:
         with pytest.raises(DBAPIError):
             db.execute(text("UPDATE twinpay.audit_events SET event='ALTERED' WHERE organization_id=:id"),{'id':own})
