@@ -1,0 +1,22 @@
+# Free web-only demonstration. No worker, hosted migrations, or real messaging.
+# The existing database must be supplied privately before API readiness can pass.
+services:
+  - type: web
+    name: twinpay-demo
+    runtime: docker
+    plan: free
+    autoDeployTrigger: off
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: APPLINK_MODE
+        value: disabled
+      - key: APPLINK_RECEIVE_ENABLED
+        value: "false"
+      - key: APPLINK_CALLBACK_ENABLED
+        value: "false"
+      - key: EMAIL_MODE
+        value: disabled
+      - key: DEMO_LOGIN_ENABLED
+        value: "false"

@@ -1,0 +1,7 @@
+# Render Free demo preparation
+
+This is a web-only demonstration, not the live AppLink service. `render.yaml` defines one Free Docker web service that builds the React frontend and FastAPI backend and serves them from the same `onrender.com` HTTPS origin. `app.render_demo` forces outbound SMS, inbound SMS, delivery callbacks and email off even if a service variable is accidentally set. It creates no worker and never applies migrations.
+
+The latest local changes must be reviewed and pushed to a Git branch before Render can use them. In Render, select the public TWINPAY repository or connect GitHub, then select the reviewed branch and the Free plan. Review the build and start commands in `render.yaml` before deploying. A database is still required for login and app data; do not put database credentials or `ENCRYPTION_KEY` in Git or frontend variables. Use privately managed backend environment variables and manually reviewed migrations only. Without a database, `/api/v1/health/ready` correctly returns 503 and the UI cannot complete login.
+
+Render states that Free web services [sleep after 15 minutes of inactivity](https://render.com/docs/free), Free Render Postgres [expires after 30 days](https://render.com/docs/free), and Free services cannot run paid-only background worker types. Do not register its URL with AppLink as a reliable receiver. A future live host needs always-on API and worker capacity, a durable PostgreSQL database, confirmed ingress authentication and outbound egress IP, provider acceptance and operating budget.
