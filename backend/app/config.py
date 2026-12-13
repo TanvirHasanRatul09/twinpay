@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     applink_callback_cidrs: str = ''
     applink_callback_token: SecretStr | None = None
     applink_delivery_correlation: Literal['message_id','request_id'] = 'message_id'
+    applink_receive_enabled: bool = False
+    applink_receive_cidrs: str = ''
 
     @property
     def trusted_frontend_origins(self) -> list[str]:

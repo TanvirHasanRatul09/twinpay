@@ -4,7 +4,7 @@ from datetime import timedelta
 from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.models import NotificationOutbox,SmsAttempt,Organization,AuditEvent,now
+from app.models import NotificationOutbox,SmsAttempt,Organization,AuditEvent,NotificationDeliveryEvent,InboundSms,now
 from app.config import Settings
 from app.worker import process_once
 from app.sms_adapter import SmsResult
@@ -25,8 +25,12 @@ def test_mock_processing_records_one_attempt_and_never_promotes_to_live(isolated
     assert not process_once(engine,s,adapter)
     with Session(engine) as db:
         assert db.get(NotificationOutbox,row_id).status=='MOCK_ACCEPTED'
-        assert db.scalar(select(SmsAttempt).where(SmsAttempt.notification_id==row_id)).status=='MOCK_ACCEPTED'
-        assert db.scalar(select(AuditEvent.id).where(AuditEvent.event=='SMS_SIMULATED',AuditEvent.object_ref==row_id))
+        attempts=db.scalars(select(SmsAttempt).where(SmsAttempt.notification_id==row_id)).all()
+        assert len(attempts)==1 and attempts[0].status=='MOCK_ACCEPTED' and attempts[0].mode=='mock'
+        assert attempts[0].provider_request_id is None and attempts[0].provider_message_id is None
+        assert len(db.scalars(select(AuditEvent.id).where(AuditEvent.event=='SMS_SIMULATED',AuditEvent.object_ref==row_id)).all())==1
+        assert not db.scalar(select(NotificationDeliveryEvent.id).where(NotificationDeliveryEvent.notification_id==row_id))
+        assert not db.scalar(select(InboundSms.id))
     queue(engine,orgs[0],mode='disabled');s.applink_mode='live'
     assert not process_once(engine,s,adapter) and adapter.calls==1
 

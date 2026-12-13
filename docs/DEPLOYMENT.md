@@ -1,6 +1,6 @@
 # Upgrade 7 deployment and setup runbook
 
-This runbook prepares an operator-reviewed deployment. It does not authorize deployment, hosted migrations or real messages. No such action was performed by the integration review. The current additive migration head is **0014_safe_activation**; Upgrade 7 needs no schema change. Earlier module/upgrade reports are historical snapshots. Start with [the readiness report](UPGRADE_7.md) and [requirement matrix](REQUIREMENTS_MATRIX.md).
+This runbook prepares an operator-reviewed deployment. It does not authorize deployment, hosted migrations or real messages. No such action was performed by the integration review. The current additive migration head is **0016_inbound_history**; Upgrade 7 itself needed no schema change. Earlier module/upgrade reports are historical snapshots. Start with [the readiness report](UPGRADE_7.md), [requirement matrix](REQUIREMENTS_MATRIX.md), and [SMS Module 3 configuration](SMS_INTEGRATION_MODULE_3.md).
 
 ## Preserve before preparing
 

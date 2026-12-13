@@ -5,13 +5,13 @@ import json
 from uuid import uuid4
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from app.auth import Actor, actor, mutation, database, require_role, require_step_up, lock_actor, audit
 from app.config import get_settings
 from app.security import cipher
 from app.models import (NotificationOutbox, NotificationRecipient, SmsAttempt, NotificationDeliveryEvent,
-    ChangeRequest, InstructionSuspension, Transaction, TransactionRevision, Attestation, Organization, PaymentInstruction, TrustedContact, InstructionAccessGrant, Relationship, AuditEvent, now)
+    ChangeRequest, InstructionSuspension, Transaction, TransactionRevision, Attestation, Organization, PaymentInstruction, TrustedContact, InstructionAccessGrant, Relationship, AuditEvent, InboundSms, now)
 
 router=APIRouter(prefix='/api/v1')
 SMS_EVENTS={'COMPANY_CONFIRMATION_REQUESTED','INSTRUCTION_PROPOSED','INSTRUCTION_REJECTED','INSTRUCTION_ACTIVATED','INSTRUCTION_SUSPENDED','TRANSACTION_REVALIDATION_REQUIRED','SMS_INTEGRATION_TEST'}
@@ -100,6 +100,27 @@ def history(current: Actor=Depends(actor),db: Session=Depends(database)):
     rows=db.scalars(select(NotificationOutbox).where(NotificationOutbox.organization_id==current.organization.id).order_by(NotificationOutbox.created_at.desc()).limit(100)).all()
     return [{'id':r.id,'event':r.event_type,'object_ref':r.object_ref,'status':r.status,'mode':r.transport_mode,
         'attempts':r.attempts,'result_code':r.last_error_code,'created_at':r.created_at} for r in rows]
+
+@router.get('/notifications/inbound')
+def inbound_history(current: Actor=Depends(actor),db: Session=Depends(database)):
+    require_role(current,{'reviewer'})
+    # A sender is visible only while exactly one provisioned, active contact matches globally.
+    matched=(select(NotificationRecipient.address_hash.label('address_hash'),
+        func.count(NotificationRecipient.id).label('matches'))
+        .join(TrustedContact,TrustedContact.id==NotificationRecipient.contact_id)
+        .join(Organization,Organization.id==NotificationRecipient.organization_id)
+        .where(NotificationRecipient.active.is_(True),NotificationRecipient.support_confirmed.is_(True),
+            TrustedContact.active.is_(True),Organization.eligible.is_(True))
+        .group_by(NotificationRecipient.address_hash).subquery())
+    rows=db.execute(select(InboundSms,NotificationRecipient.masked_address)
+        .join(matched,matched.c.address_hash==InboundSms.source_hash)
+        .join(NotificationRecipient,NotificationRecipient.address_hash==InboundSms.source_hash)
+        .join(TrustedContact,TrustedContact.id==NotificationRecipient.contact_id)
+        .where(matched.c.matches==1,NotificationRecipient.organization_id==current.organization.id,
+            NotificationRecipient.active.is_(True),NotificationRecipient.support_confirmed.is_(True),TrustedContact.active.is_(True))
+        .order_by(InboundSms.received_at.desc(),InboundSms.id.desc()).limit(100)).all()
+    return [{'id':row.id,'direction':'inbound','request_id':row.request_id,
+        'source_masked':masked,'encoding':row.encoding,'received_at':row.received_at} for row,masked in rows]
 
 @router.get('/notifications/integration')
 def integration(current: Actor=Depends(actor)):

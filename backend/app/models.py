@@ -85,6 +85,18 @@ class RateBucket(Base):
     window: Mapped[int] = mapped_column(Integer, primary_key=True)
     count: Mapped[int] = mapped_column(Integer, default=1)
 
+class InboundSms(Base):
+    __tablename__ = 'inbound_sms'
+    __table_args__ = (UniqueConstraint('application_id','request_id'),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    application_id: Mapped[str] = mapped_column(String(40))
+    request_id: Mapped[str] = mapped_column(String(120))
+    source_encrypted: Mapped[str] = mapped_column(Text)
+    source_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    message_encrypted: Mapped[str] = mapped_column(Text)
+    encoding: Mapped[str] = mapped_column(String(3))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
 
 class PaymentInstruction(Base):
     __tablename__ = 'payment_instructions'
