@@ -110,14 +110,16 @@ def inbound_history(current: Actor=Depends(actor),db: Session=Depends(database))
         .join(TrustedContact,TrustedContact.id==NotificationRecipient.contact_id)
         .join(Organization,Organization.id==NotificationRecipient.organization_id)
         .where(NotificationRecipient.active.is_(True),NotificationRecipient.support_confirmed.is_(True),
-            TrustedContact.active.is_(True),Organization.eligible.is_(True))
+            TrustedContact.active.is_(True),TrustedContact.organization_id==NotificationRecipient.organization_id,
+            Organization.eligible.is_(True))
         .group_by(NotificationRecipient.address_hash).subquery())
     rows=db.execute(select(InboundSms,NotificationRecipient.masked_address)
         .join(matched,matched.c.address_hash==InboundSms.source_hash)
         .join(NotificationRecipient,NotificationRecipient.address_hash==InboundSms.source_hash)
         .join(TrustedContact,TrustedContact.id==NotificationRecipient.contact_id)
         .where(matched.c.matches==1,NotificationRecipient.organization_id==current.organization.id,
-            NotificationRecipient.active.is_(True),NotificationRecipient.support_confirmed.is_(True),TrustedContact.active.is_(True))
+            NotificationRecipient.active.is_(True),NotificationRecipient.support_confirmed.is_(True),
+            TrustedContact.active.is_(True),TrustedContact.organization_id==NotificationRecipient.organization_id)
         .order_by(InboundSms.received_at.desc(),InboundSms.id.desc()).limit(100)).all()
     return [{'id':row.id,'direction':'inbound','request_id':row.request_id,
         'source_masked':masked,'encoding':row.encoding,'received_at':row.received_at} for row,masked in rows]
