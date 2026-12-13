@@ -7,7 +7,7 @@ from sqlalchemy import text
 from app.config import get_settings
 from app.db import get_engine
 
-EXPECTED_HEAD='0014_safe_activation'
+EXPECTED_HEAD='0016_inbound_history'
 
 def configuration_checks(settings,profile):
     checks={}

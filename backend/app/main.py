@@ -20,7 +20,7 @@ def ready():
         with get_engine().connect() as connection:
             connection.execute(text('SELECT 1'))
             revision = connection.execute(text('SELECT version_num FROM twinpay.alembic_version')).scalar_one()
-        if revision != '0014_safe_activation':
+        if revision != '0016_inbound_history':
             return JSONResponse(status_code=503, content={'status':'not_ready','database':'migration_required'})
         return {'status': 'ready', 'database': 'connected', 'migration': revision}
     except Exception:
@@ -70,6 +70,9 @@ app.include_router(notification_router)
 
 from app.sms_callback import router as callback_router
 app.include_router(callback_router)
+
+from app.sms_receive import router as receive_router
+app.include_router(receive_router)
 
 from app.governance import router as governance_router
 app.include_router(governance_router)

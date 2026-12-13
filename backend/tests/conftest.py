@@ -41,6 +41,7 @@ def isolated(monkeypatch,request,contact_channel):
     monkeypatch.setattr('app.notifications.get_settings',lambda:settings)
     monkeypatch.setattr('app.confirmations.get_settings',lambda:settings)
     monkeypatch.setattr('app.sms_callback.get_settings',lambda:settings)
+    monkeypatch.setattr('app.sms_receive.get_settings',lambda:settings)
     config=Config(str(Path(__file__).resolve().parents[1]/'alembic.ini'))
     def override():
         with Session(engine) as db: yield db
