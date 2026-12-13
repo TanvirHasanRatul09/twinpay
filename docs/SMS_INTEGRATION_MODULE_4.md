@@ -49,7 +49,7 @@ Regards,
 | Evidence | Current result | What it proves | Remaining gate |
 | --- | --- | --- | --- |
 | Automated policy/adapter tests | Passed locally | Configuration and outbound adapter behavior without real traffic | Repeat after deployment changes |
-| Isolated PostgreSQL receiver/mock-worker tests | Not run here: `TEST_DATABASE_URL` absent and Docker engine unavailable | Once run, can prove atomic persistence, duplicate handling, reviewer scoping, no payment mutations, and mock attempt/audit history | Run `scripts/test_sms_module2_local.ps1` on disposable local PostgreSQL |
+| Isolated PostgreSQL receiver/mock-worker tests | Passed locally on 2026-12-14: 40 focused tests passed against fresh loopback PostgreSQL; disposable container removed | Atomic persistence, duplicate handling, reviewer scoping, no payment mutations, and mock attempt/audit history in the test environment | Repeat after deployment changes; hosted/provider behavior remains unverified |
 | Synthetic public POST | Not run: no configured public host/domain | HTTPS routing, ingress rejection, valid/duplicate acknowledgement and malformed-body rejection at the selected edge | Deploy controlled host and run `scripts/smoke_sms_receive.ps1` from trusted and untrusted origins |
 | Real AppLink MO/MT and delivery traffic | Not run; provider configuration unconfirmed | Provider contract, whitelists, egress and callback interoperability | AppLink confirmation and separate operator authorization |
 | Handset receipt and charging | Not observed | Actual MT receipt and applicable MT/MO cost | One authorized supported-handset test and billing evidence |
